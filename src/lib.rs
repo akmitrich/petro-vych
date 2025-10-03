@@ -42,7 +42,11 @@ fn term(input: &str) -> IResult<&str, Expression> {
 }
 
 fn parse_number(input: &str) -> IResult<&str, String> {
-    let (input, num_str) = recognize(pair(digit1, opt(pair(tag("."), digit1)))).parse(input)?;
+    let (input, num_str) = recognize(pair(
+        pair(opt(tag("-")), digit1),
+        opt(pair(tag("."), digit1)),
+    ))
+    .parse(input)?;
     Ok((input, num_str.to_owned()))
 }
 
