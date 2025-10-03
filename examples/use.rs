@@ -1,0 +1,8 @@
+fn main() {
+    let input = "1 + 2 * (3 - 4)";
+    println!("Source code: {input}");
+    match petro_vych::expression(input) {
+        Ok((_, ast)) => println!("Parsed AST: {:#?}", ast),
+        Err(e) => println!("Parsing error: {:?}", e),
+    }
+}
