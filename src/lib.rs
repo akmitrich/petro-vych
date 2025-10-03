@@ -8,9 +8,10 @@ pub enum Operator {
 
 #[derive(Debug, PartialEq, Clone)]
 pub enum Expression {
-    Number(f64),
+    Number(String),
     BinaryOp(Box<Expression>, Operator, Box<Expression>),
     Parenthesized(Box<Expression>),
+    Sqrt(Box<Expression>),
 }
 
 use nom::{
@@ -25,7 +26,6 @@ use nom::{
 
 fn term(input: &str) -> IResult<&str, Expression> {
     let (input, initial_factor) = factor(input)?;
-
     fold_many0(
         pair(delimited(space0, alt((tag("*"), tag("/"))), space0), factor),
         move || initial_factor.clone(), // Clone to allow initial_factor to be moved into closure
@@ -41,14 +41,21 @@ fn term(input: &str) -> IResult<&str, Expression> {
     .parse(input)
 }
 
-fn parse_number(input: &str) -> IResult<&str, f64> {
+fn parse_number(input: &str) -> IResult<&str, String> {
     let (input, num_str) = recognize(pair(digit1, opt(pair(tag("."), digit1)))).parse(input)?;
-    Ok((input, num_str.parse().unwrap()))
+    Ok((input, num_str.to_owned()))
+}
+
+fn parse_sqrt(input: &str) -> IResult<&str, Expression> {
+    let (rest, (_, expr)) =
+        pair(tag("sqrt"), delimited(tag("("), expression, tag(")"))).parse(input)?;
+    Ok((rest, Expression::Sqrt(Box::new(expr))))
 }
 
 fn factor(input: &str) -> IResult<&str, Expression> {
     alt((
         map(parse_number, Expression::Number),
+        parse_sqrt,
         delimited(
             tag("("),
             expression, // Recursive call for parenthesized expressions
@@ -60,7 +67,6 @@ fn factor(input: &str) -> IResult<&str, Expression> {
 
 pub fn expression(input: &str) -> IResult<&str, Expression> {
     let (input, initial_term) = term(input)?;
-
     fold_many0(
         pair(delimited(space0, alt((tag("+"), tag("-"))), space0), term),
         move || initial_term.clone(),
